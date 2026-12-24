@@ -63,7 +63,7 @@
         id: this.nextId++, side, type, stats, men, maxMen: men, hp: men * stats.hp,
         x, z, heading: side === 'player' ? Math.PI : 0, speed: 0,
         chargeT: 0, charged: false, turnLog: [], turnSum: 0,
-        cd: stats.interval, touching: false, breakT: 0,
+        cd: stats.interval, touching: false, rebraceT: 0, breakT: 0,
         kb: null, routed: false, gone: false, engaged: null, target: null, retarget: 0,
         ai: null, isPlayer: false, guardOf: null, leaving: false, warn: false, slowed: false,
         ...extra,
@@ -85,7 +85,11 @@
     inContact(a, b) { return dist(a, b) <= this.contactDist(a, b); }
     /** other が u の正面（片側 halfDeg 度）にいるか */
     inFront(u, other, halfDeg) { return Math.abs(wrap(angleTo(u, other) - u.heading)) <= rad(halfDeg); }
-    hasAura(u) { return u.type === 'spear' && !u.routed && !u.gone && u.men > 0; }
+    /** 槍を構えているか。扇の役割は、構えている槍兵への突撃に対する迎撃専用（通常攻撃には影響しない）。
+     *  白兵交戦中と、交戦が終わって構え直すまでの間は扇が無い（迎撃も警告も表示も無し） */
+    hasAura(u) {
+      return u.type === 'spear' && !u.routed && !u.gone && u.men > 0 && !u.touching && u.rebraceT <= 0;
+    }
     inAura(spear, other) {
       return this.hasAura(spear) && dist(spear, other) <= this.cfg.aura.range
         && this.inFront(spear, other, this.cfg.aura.halfDeg);
@@ -423,13 +427,17 @@
           : this.nearest(u, (o) => o.side !== u.side && this.inContact(u, o)
             && !(o.type === 'commander' && !u.isPlayer));
         u.engaged = foe ? foe.id : null;
-        if (!foe) { u.touching = false; u.cd = u.stats.interval; continue; }
+        if (!foe) {
+          u.touching = false; u.cd = u.stats.interval;
+          if (u.rebraceT > 0) u.rebraceT -= dt;
+          continue;
+        }
         u.touching = true;
+        u.rebraceT = this.cfg.aura.rebrace;
         if (u.routed) continue;
         u.cd -= dt;
         if (u.cd > 0) continue;
         u.cd += u.stats.interval;
-        if (this.inAura(foe, u)) { this.emit('blocked', { id: u.id, by: foe.id }); continue; } // 槍オーラで無効
         hits.push([u, foe, this.normalHit(u)]);
       }
       for (const [u, foe, dmg] of hits) this.damage(u, foe, dmg, 'normal');

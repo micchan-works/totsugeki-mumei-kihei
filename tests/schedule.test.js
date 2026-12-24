@@ -14,7 +14,7 @@ function watch(seed, seconds, onStep) {
   const hp = sim.player.hp;
   while (sim.t < seconds) {
     sim.player.hp = hp; sim.player.men = sim.player.maxMen; sim.player.kb = null;
-    sim.player.x = 66; sim.player.z = 58;
+    sim.player.x = CONFIG.field.halfX - 4; sim.player.z = CONFIG.field.halfZ - 4;
     sim.step(DT, null);
     const ev = sim.takeEvents();
     if (onStep) onStep(sim, ev);
@@ -56,6 +56,22 @@ test('指揮官：敵陣の後方を戦線と平行に動く', () => {
   assert.ok(Math.max(...xs) - Math.min(...xs) > 20);
   assert.ok(Math.max(...zs) - Math.min(...zs) < 3);
   assert.ok(Math.max(...zs) < -40);
+});
+
+test('広い戦場：指揮官と護衛は滞在中ずっと柵の内側・敵陣の後方にいて、退場時は数秒で端から消える（10通り）', () => {
+  const f = CONFIG.field;
+  for (let seed = 1; seed <= 10; seed++) {
+    let leaveAt = 0, goneAt = 0;
+    watch(seed, 95, (sim, ev) => {
+      for (const e of ev) { if (e.type === 'commanderLeave') leaveAt = sim.t; if (e.type === 'commanderGone') goneAt = sim.t; }
+      const c = sim.commander;
+      if (!c || c.leaving) return;
+      assert.ok(Math.abs(c.x) < f.halfX - 10 && c.z > -f.halfZ + 10, `指揮官 ${c.x},${c.z}`);
+      const g = sim.units.find((u) => u.guardOf === c.id);
+      if (g) assert.ok(dist(g, c) < 16 && Math.abs(g.z) < f.halfZ, `護衛 ${g.x},${g.z}`);
+    });
+    assert.ok(goneAt > leaveAt && goneAt - leaveAt < 5, `退場 ${leaveAt}→${goneAt}`);
+  }
 });
 
 test('指揮官：突撃で撃破すると+1、45秒後に再出現、護衛は通常の敵部隊として残る', () => {

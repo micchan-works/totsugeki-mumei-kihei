@@ -142,7 +142,7 @@
       this.pixelRatio = Math.min(root.devicePixelRatio || 1, mobile ? cfg.render.mobilePixelRatio : cfg.render.desktopPixelRatio);
       r.setPixelRatio(this.pixelRatio);
       this.scene = new T.Scene();
-      this.camera = new T.PerspectiveCamera(cfg.camera.fov, 1, 0.5, 260);
+      this.camera = new T.PerspectiveCamera(cfg.camera.fov, 1, 0.5, 330);
       this.fpsT = 0; this.fpsN = 0; this.fps = 0; this.slow = 0;
       this.time = 0;
       this.buildWorld();
@@ -161,13 +161,13 @@
         a.addColorStop(0, '#4d6f9c'); a.addColorStop(0.28, '#b9b6a6'); a.addColorStop(0.42, '#f0c68a'); a.addColorStop(1, '#d9b27c');
         g.fillStyle = a; g.fillRect(0, 0, 4, 256);
       });
-      s.fog = new T.Fog(0xe2bd88, 70, 210);
+      s.fog = new T.Fog(0xe2bd88, 80, 250);
       s.add(new T.HemisphereLight(0xfff0d8, 0x6a6040, 2.0));
       const sun = new T.DirectionalLight(0xffdfae, 2.4);
       sun.position.set(-40, 50, 25);
       s.add(sun);
 
-      const W = 420, rnd = root.SimLib.rng(7);
+      const W = 540, rnd = root.SimLib.rng(7);
       const tex = canvasTex(1024, 1024, (g) => {
         g.fillStyle = '#7c8a4a'; g.fillRect(0, 0, 1024, 1024);
         for (let i = 0; i < 5200; i++) {
@@ -180,7 +180,7 @@
         for (let i = 0; i < 700; i++) {
           g.fillStyle = 'rgba(122,96,60,.16)';
           const R = 4 + rnd() * 13;
-          g.beginPath(); g.ellipse(512 + (rnd() - 0.5) * 330, 512 + (rnd() + rnd() - 1) * 75, R * 1.7, R, 0, 0, 7); g.fill();
+          g.beginPath(); g.ellipse(512 + (rnd() - 0.5) * 325, 512 + (rnd() + rnd() - 1) * 60, R * 1.7, R, 0, 0, 7); g.fill();
         }
       });
       const ground = new T.Mesh(new T.PlaneGeometry(W, W), new T.MeshLambertMaterial({ map: tex }));
@@ -198,9 +198,10 @@
       // 草と石：速さが目で分かるように散らす
       const tuft = new Shape();
       for (const [x, z, r] of [[0, 0, 0], [0.25, 0.1, 0.3], [-0.2, 0.15, -0.3]]) tuft.cone(0.1, 0.8, 0x93a04e, [x, 0.35, z], [0, 0, r], 3);
-      const n = this.mobile ? 260 : 420, tufts = [], rocks = [];
+      const area = f.halfX * f.halfZ / 4340;                       // 草や石の密度は広さが変わっても同じにする
+      const n = Math.round((this.mobile ? 260 : 420) * area), tufts = [], rocks = [];
       for (let i = 0; i < n; i++) tufts.push([(rnd() * 2 - 1) * f.halfX * 1.15, 0, (rnd() * 2 - 1) * f.halfZ * 1.15, 0.7 + rnd() * 0.9, rnd() * 6]);
-      for (let i = 0; i < 46; i++) rocks.push([(rnd() * 2 - 1) * f.halfX, 0.05, (rnd() * 2 - 1) * f.halfZ, 0.25 + rnd() * 0.45, rnd() * 6]);
+      for (let i = 0; i < 46 * area; i++) rocks.push([(rnd() * 2 - 1) * f.halfX, 0.05, (rnd() * 2 - 1) * f.halfZ, 0.25 + rnd() * 0.45, rnd() * 6]);
       inst(tuft.build(), tufts);
       inst(plain(new T.BoxGeometry(1.2, 0.8, 1), 0x8d8573).build(), rocks);
       // 戦場の端の柵
@@ -211,17 +212,17 @@
       inst(post, fence);
       // 陣幕・木・遠山
       const tent = (c, c2) => new Shape().add(new T.ConeGeometry(4.2, 5, 8), c, [0, 2.5, 0]).add(new T.CylinderGeometry(0.1, 0.1, 3, 4), WOOD, [0, 6, 0]).box(1.8, 0.9, 0.08, c2, [0.95, 6.9, 0]).build();
-      inst(tent(0xb0503c, 0x8c1f18), [-52, -36, -18, 2, 20, 38, 55].map((x, i) => [x, 0, -ez - 8 - (i % 2) * 6, 1 + (i % 3) * 0.15, i]));
-      inst(tent(0x5e80b4, 0x24508f), [-50, -28, -8, 14, 34, 52].map((x, i) => [x, 0, ez + 9 + (i % 2) * 6, 1 + (i % 3) * 0.15, i]));
+      inst(tent(0xb0503c, 0x8c1f18), [-72, -53, -35, -17, 2, 20, 38, 56, 74].map((x, i) => [x, 0, -ez - 8 - (i % 2) * 6, 1 + (i % 3) * 0.15, i]));
+      inst(tent(0x5e80b4, 0x24508f), [-70, -49, -28, -8, 14, 34, 53, 72].map((x, i) => [x, 0, ez + 9 + (i % 2) * 6, 1 + (i % 3) * 0.15, i]));
       const tree = new Shape().box(0.6, 2.4, 0.6, 0x5c4228, [0, 1.2, 0]).cone(2.4, 4, 0x566b36, [0, 4, 0]).cone(1.7, 3.2, 0x64793d, [0, 6, 0]).build();
       const trees = [];
       for (let i = 0; i < 70; i++) {
-        const a = rnd() * Math.PI * 2, R = 104 + rnd() * 50;
+        const a = rnd() * Math.PI * 2, R = Math.hypot(ex, ez) + 4 + rnd() * 50;       // 柵の外側だけに生やす
         trees.push([Math.cos(a) * R, 0, Math.sin(a) * R, 1 + rnd() * 1.1, rnd() * 6]);
       }
       inst(tree, trees);
       const hills = [];
-      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; hills.push([Math.cos(a) * 190, -4, Math.sin(a) * 190, 26 + rnd() * 22, rnd() * 6, 9 + rnd() * 15]); }
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; hills.push([Math.cos(a) * 220, -4, Math.sin(a) * 220, 26 + rnd() * 22, rnd() * 6, 9 + rnd() * 15]); }
       inst(plain(new T.ConeGeometry(1.4, 2, 7), 0x7d8568).build(), hills);
     }
 
@@ -449,7 +450,6 @@
         if (u) { this.sparks(u.x, u.z, 20, [1, 0.35, 0.2]); this.dust(u.x, u.z, 8); }
         if (e.id === p.id) this.shake = 1.2;
       }
-      if (e.type === 'blocked') { const u = byId(e.id), b = byId(e.by); if (u && b) this.sparks((u.x + b.x) / 2, (u.z + b.z) / 2, 3, [0.8, 0.9, 1]); }
       if (e.type === 'charged' && e.id === p.id) { this.flash = 1; for (let i = 0; i < 12; i++) this.puff(p.x + (Math.random() - 0.5) * 7, 1.5, p.z + (Math.random() - 0.5) * 7, { vy: 5, size: 0.8, r: 1, gr: 0.75, b: 0.2, a: 0.9, life: 0.6 }); }
     }
 

@@ -35,7 +35,7 @@ function veteran(seed) {
     let goal = null, bs = Infinity;
     for (const u of foes) {
       let s = dist(p, u);
-      if (u.type === 'spear' && !u.routed) s += sim.inFront(u, p, 70) ? 45 : 5;
+      if (u.type === 'spear' && !u.routed) s += sim.hasAura(u) && sim.inFront(u, p, 70) ? 45 : 5;
       if (u.type === 'cavalry' && u.charged) s += 20;
       if (u.type === 'commander') s -= 25;
       if (s < bs) { bs = s; goal = u; }
