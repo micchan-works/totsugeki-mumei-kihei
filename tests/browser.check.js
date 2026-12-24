@@ -1,5 +1,5 @@
 /*
- * 実ブラウザ（Chromium のスマホ相当の設定）での通し確認。 要 Playwright： node tests/browser.check.js [画像の保存先] [ui|full]
+ * 実ブラウザ（Chromium のスマホ相当の設定）での通し確認。 要 Playwright： node tests/browser.check.js [画像の保存先] [ui|full|field]
  * 本物のスマホではないので、手触り・fps はここでは確認できない。
  */
 'use strict';
@@ -11,7 +11,7 @@ const CONFIG = require('../js/config.js');
 const Score = require('../js/score.js');
 const URL0 = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 const OUT = process.argv[2];
-const PART = process.argv[3];          // ui＝操作と描画、full＝通しプレイ（省略時は両方）
+const PART = process.argv[3];          // ui＝操作と描画、full＝通しプレイ、field＝槍の扇と広い戦場の指揮官（省略時はすべて）
 const LAND = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const PORT = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const results = [];
@@ -179,6 +179,98 @@ async function fullPlay(browser) {
   await p.context().close();
 }
 
+/** 槍の扇（交戦中は消える・終わると戻る）を、画面に描かれている扇そのものの状態で確かめる */
+async function spearFan(browser) {
+  const p = await open(browser, LAND);
+  await p.tap('#play');
+  const state = () => p.evaluate(() => {
+    const g = __game, s = g.sim, sp = s.units.find((u) => u.type === 'spear'), v = g.gfx.views.get(sp.id);
+    return { fan: v.fan.visible, touching: sp.touching, hp: sp.hp, player: s.player.hp };
+  });
+  const until = (js) => p.waitForFunction(js, null, { polling: 'raf', timeout: 60000 });
+  await p.evaluate(() => {
+    const g = __game, s = g.sim; s.schedule = false; s.units = [s.player]; s.player.z = 40;
+    s.addUnit('player', 'infantry', 16, 0, 12); s.addUnit('enemy', 'spear', 14, 0, -8);
+    g.log = []; const keep = g.gfx.onEvent.bind(g.gfx);
+    g.gfx.onEvent = (e, sim) => { g.log.push({ ...e, t: sim.t }); keep(e, sim); };
+  });
+  await check('扇：味方と交戦するまでは表示、交戦中は消える', async () => {
+    await p.waitForTimeout(300);
+    assert.deepEqual([(await state()).fan, (await state()).touching], [true, false]);
+    await p.shot('fan-ready');
+    await until(() => { const u = __game.sim.units.find((o) => o.type === 'spear'); return u.touching && !__game.gfx.views.get(u.id).fan.visible; });
+    await p.shot('fan-engaged');
+  });
+  await check('交戦中：正面からの突撃が迎撃されずに通る（指の操作で）', async () => {
+    const hp = (await state()).hp;
+    await p.finger('touchStart', 150, 300); await p.finger('touchMove', 150, 200);
+    await until(() => __game.log.some((e) => e.id === __game.sim.player.id && (e.type === 'chargeHit' || e.type === 'intercept')));
+    await p.finger('touchEnd');
+    const mine = await p.evaluate(() => __game.log.filter((e) => e.id === __game.sim.player.id).map((e) => e.type));
+    assert.ok(mine.includes('chargeHit') && !mine.includes('intercept'), mine.join());
+    assert.ok((await state()).hp < hp);
+    await p.shot('fan-charge');
+  });
+  await check('自部隊だけで槍兵と白兵戦：正面にとどまっても通常攻撃が通る', async () => {
+    await p.evaluate(() => {
+      const g = __game, s = g.sim; s.units = [s.player]; g.log.length = 0;
+      Object.assign(s.player, { x: 0, z: 8, heading: Math.PI, speed: 0, kb: null });
+      s.addUnit('enemy', 'spear', 14, 0, 0);
+    });
+    await until(() => __game.log.some((e) => e.type === 'damage' && e.from === __game.sim.player.id));
+    const a = await state();
+    assert.equal(a.fan, false);
+    assert.ok(a.hp < 14 * CONFIG.types.spear.hp);
+    assert.equal(await p.evaluate(() => __game.log.some((e) => e.type === 'blocked' || e.type === 'intercept')), false);
+  });
+  await check('交戦が終わると、構え直しの後に扇が戻る', async () => {
+    const t = await p.evaluate(() => { const s = __game.sim, q = s.player; q.z = 50; q.heading = 0; const sp = s.units.find((u) => u.type === 'spear'); sp.stats = { ...sp.stats, walk: 0, gallop: 0 }; return s.t; });
+    await p.waitForTimeout(100);
+    assert.equal((await state()).fan, false, '離れた直後はまだ消えている');
+    await until(() => { const u = __game.sim.units.find((o) => o.type === 'spear'); return __game.gfx.views.get(u.id).fan.visible; });
+    const d = await p.evaluate(() => __game.sim.t) - t;
+    assert.ok(d > CONFIG.aura.rebrace - 0.05 && d < CONFIG.aura.rebrace + 0.6, `${d}`);
+    assert.deepEqual(p.errors, []);
+    return `${d.toFixed(2)}秒後`;
+  });
+  await p.context().close();
+}
+
+/** 広い戦場で、指揮官の出現→横移動→退場→再出現を表示も含めて確かめる */
+async function wideField(browser) {
+  const p = await open(browser, LAND);
+  await p.tap('#play');
+  await p.evaluate(() => {
+    const g = __game, s = g.sim, me = s.player; g.track = []; g.bars = {};
+    let n = 0; const draw = g.gfx.render.bind(g.gfx);
+    g.gfx.render = (a, dt, real) => {                              // 時間を早送りし、描画は間引く（計算の刻みは通常どおり）
+      for (let i = 0; i < 5; i++) { me.hp = me.maxMen * me.stats.hp; me.men = me.maxMen; me.x = 60; me.z = 66; me.kb = null; s.step(1 / 60, null); }
+      const c = s.commander, shown = !document.getElementById('commander').hidden;
+      if (c) g.track.push([s.t, c.x, c.z, c.leaving, shown]);
+      if (++n % 6 === 0) draw(a, dt, real);
+    };
+  });
+  await check('広い戦場：指揮官が60秒に出現→25秒で退場して消える→130秒に再出現', async () => {
+    await p.waitForFunction(() => __game.sim.t > 61, null, { polling: 100, timeout: 90000 });
+    assert.ok(await p.locator('#commander').isVisible() && await p.locator('#arrow').isVisible());
+    const b = await p.locator('#arrow').boundingBox();
+    assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 844 && b.y + b.height <= 390, '矢印は画面内');
+    await p.shot('wide-commander');
+    await p.waitForFunction(() => __game.sim.t > 92, null, { polling: 100, timeout: 90000 });
+    assert.ok(!await p.locator('#commander').isVisible() && !await p.locator('#arrow').isVisible(), '退場後は表示も消える');
+    assert.equal(await p.evaluate(() => __game.sim.units.some((u) => u.type === 'commander' || u.guardOf)), false);
+    await p.waitForFunction(() => __game.sim.t > 131, null, { polling: 100, timeout: 90000 });
+    const t = await p.evaluate(() => __game.track);
+    const first = t.filter((r) => r[0] < 110), again = t.find((r) => r[0] > 110), stay = first.filter((r) => !r[3]);
+    assert.ok(Math.abs(first[0][0] - 60) < 0.2 && Math.abs(again[0] - 130) < 0.2, `${first[0][0]} / ${again[0]}`);
+    assert.ok(stay.every((r) => Math.abs(r[1]) < CONFIG.field.halfX && Math.abs(r[2] - CONFIG.commander.z) < 0.5));
+    assert.ok(await p.locator('#commander').isVisible());
+    assert.deepEqual(p.errors, []);
+    return `出現 ${first[0][0].toFixed(1)}秒、退却開始 ${first.find((r) => r[3])[0].toFixed(1)}秒、消滅 ${first.at(-1)[0].toFixed(1)}秒、再出現 ${again[0].toFixed(1)}秒`;
+  });
+  await p.context().close();
+}
+
 async function plain(browser) {
   const p = await open(browser, PORT, false);
   await check('通常の開き方では確認用の入口・表示が出ない／画面からはみ出さない', async () => {
@@ -202,8 +294,11 @@ async function plain(browser) {
   const t0 = Date.now();
   // 描画が CPU 頼みの環境なので、同時に開くのは 2 組まで
   await Promise.all([
-    PART !== 'ui' && fullPlay(browser),
-    PART !== 'full' && (async () => { await touchStick(browser); await mouse(browser); await stress(browser); await plain(browser); })(),
+    (!PART || PART === 'full') && fullPlay(browser),
+    (!PART || PART !== 'full') && (async () => {
+      if (PART !== 'field') { await touchStick(browser); await mouse(browser); await stress(browser); await plain(browser); }
+      if (PART !== 'ui') { await spearFan(browser); await wideField(browser); }
+    })(),
   ]);
   await browser.close();
   for (const [s, n, i] of results) console.log(`${s}  ${n}${i ? '  … ' + i : ''}`);

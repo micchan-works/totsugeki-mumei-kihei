@@ -47,8 +47,8 @@
       firstAt: 60,         // [仕様] 初回出現
       stay: 25,            // [仕様] 滞在
       respawn: 45,         // [仕様] 退場または撃破から再出現まで
-      z: -50,              // [仮] 敵陣後方の位置（戦線は z=0、敵陣はマイナス側）
-      range: 38,           // [仮] 横移動の幅（中央から左右に）
+      z: -60,              // [仮] 敵陣後方の位置（戦線は z=0、敵陣はマイナス側）
+      range: 46,           // [仮] 横移動の幅（中央から左右に）
       speed: 3,            // [仮] 横移動の速さ
       leaveSpeed: 9,       // [仮] 退場の速さ
       guardAhead: 8,       // [仮] 護衛が指揮官の前に立つ距離
@@ -78,6 +78,7 @@
     /* ---- 槍オーラと迎撃 ---- */
     aura: {
       halfDeg: 50,         // [仮] 扇の片側の角度
+      rebrace: 1.5,        // [仮] 白兵交戦が終わってから構え直して扇が戻るまでの秒数（交戦中は扇なし＝[仕様]）
       range: 13.5,         // [仮] 扇の半径（部隊の中心から相手部隊の中心まで）
       interceptMultiplier: 2.5, // [仕様] 迎撃は槍兵の「通常攻撃 1 回分」の何倍か
       knockback: 10,       // [仮] ノックバックの距離
@@ -120,8 +121,9 @@
     },
 
     /* ---- 戦場 ---- */
-    field: { halfX: 70, halfZ: 62, allySpawnZ: 56, enemySpawnZ: -56 },
-    start: { playerZ: 36, allyZ: 14, enemyZ: -14, spreadX: 26 },
+    // [仮] 広さは中央から端までの距離。増援は柵際ではなく少し内側に出し、広げても戦線までの行軍を延ばさない
+    field: { halfX: 88, halfZ: 77, allySpawnZ: 60, enemySpawnZ: -60 },
+    start: { playerZ: 38, allyZ: 14, enemyZ: -14, spreadX: 30 },   // spreadX：部隊を左右に散らす幅
 
     /* ---- カメラ ---- */
     camera: { distance: 20, height: 13.5, look: 13, follow: 1.9, fov: 52 },

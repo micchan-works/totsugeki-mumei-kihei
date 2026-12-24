@@ -101,18 +101,43 @@ test('歩兵：同じ時間とどまって戦うと、歩兵の方が多く与�
   assert.ok(dps('infantry') > dps('spear'));
 });
 
-test('槍オーラ：正面の扇の内側では通常攻撃が無効、側面・背後では有効', () => {
-  const hitFrom = (heading) => {
+test('槍オーラ：接触するまでは構えていて扇があり、白兵交戦に入った瞬間に消える', () => {
+  const sim = arena();
+  const sp = dummy(sim, 'spear', 0, 0, S);
+  sim.player.z = 12; sim.player.frozen = true;
+  sim.step(DT, null);
+  assert.ok(sim.inAura(sp, sim.player) && !sim.inContact(sp, sim.player), '扇の中だが未接触');
+  sim.player.z = 7;
+  sim.step(DT, null);
+  assert.equal(sim.hasAura(sp), false);
+  assert.equal(sp.warn, false);
+});
+
+test('槍兵との白兵戦：正面・側面・背後のどこからでも自部隊の通常攻撃が通る', () => {
+  for (const heading of [S, E, N]) {
     const sim = arena();
     const sp = dummy(sim, 'spear', 0, 0, heading);
-    sim.player.x = 0; sim.player.z = 7; sim.player.frozen = true;
+    sim.player.z = 7; sim.player.frozen = true;
     const log = run(sim, null, null, CONFIG.types.player.interval + 0.1);
-    return { lost: sp.maxMen * sp.stats.hp - sp.hp, blocked: log.some((e) => e.type === 'blocked') };
-  };
-  const front = hitFrom(S), side = hitFrom(E), back = hitFrom(N);
-  assert.deepEqual(front, { lost: 0, blocked: true });
-  assert.ok(side.lost > 0 && !side.blocked);
-  assert.ok(back.lost > 0 && !back.blocked);
+    assert.ok(!log.some((e) => e.type === 'blocked' || e.type === 'intercept'));
+    near(sp.maxMen * sp.stats.hp - sp.hp, sim.normalHit(sim.player));
+  }
+});
+
+test('構え直し：交戦が終わって1.5秒後に扇が戻り、正面の突撃は再び迎撃される', () => {
+  const sim = arena();
+  const sp = dummy(sim, 'spear', 0, 0, S);
+  const ally = sim.addUnit('player', 'infantry', 16, 0, 6);
+  ally.frozen = true;
+  run(sim, null, null, 0.5);
+  assert.equal(sim.hasAura(sp), false);
+  ally.x = 60;                                   // 味方が離れて交戦終了
+  const t0 = sim.t;
+  run(sim, null, () => sim.hasAura(sp), 5);
+  near(sim.t - t0, CONFIG.aura.rebrace, DT * 2);
+  sim.player.x = 0; sim.player.z = 22; ready(sim);
+  const log = run(sim, full, (s, l) => l.some((e) => e.type === 'chargeHit' || e.type === 'intercept'), 2);
+  assert.ok(log.some((e) => e.type === 'intercept') && !log.some((e) => e.type === 'chargeHit'));
 });
 
 test('迎撃：突撃で正面から入ると、突撃消去＋2.5倍ダメージ＋ノックバック。槍兵は無傷', () => {
@@ -153,15 +178,15 @@ test('槍兵の側面・背後からの突撃は当たる', () => {
   }
 });
 
-test('槍兵：味方が正面で乱戦していると槍はそちらを向き、横からの突撃が通る（AI は実物のまま）', () => {
+test('槍兵：味方と乱戦中なら、正面からの突撃でも迎撃されずに通る（AI は実物のまま）', () => {
   const sim = arena();
-  sim.player.x = 45; sim.player.z = 0; sim.player.heading = -E;
+  sim.player.x = 0; sim.player.z = 58;
   const ally = sim.addUnit('player', 'infantry', 16, 0, 9);
   const sp = sim.addUnit('enemy', 'spear', 14, 0, -4);
   run(sim, null, () => ally.touching && sp.touching, 6);
-  assert.ok(sim.inAura(sp, ally), '味方は扇の正面にいる');
-  const log = run(sim, { dir: Math.atan2(sp.x - sim.player.x, sp.z - sim.player.z), mag: 1 },
-    (s, l) => l.some((e) => e.id === s.player.id && (e.type === 'chargeHit' || e.type === 'intercept')), 5);
+  assert.ok(sp.touching && !sim.hasAura(sp));
+  assert.ok(sim.inFront(sp, sim.player, CONFIG.aura.halfDeg), '自部隊は槍の正面にいる');
+  const log = run(sim, full, (s, l) => l.some((e) => e.id === s.player.id && (e.type === 'chargeHit' || e.type === 'intercept')), 6);
   const mine = log.filter((e) => e.id === sim.player.id).map((e) => e.type);
   assert.ok(mine.includes('chargeHit') && !mine.includes('intercept'), mine.join());
 });
