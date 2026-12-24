@@ -1,0 +1,10 @@
+{
+  "name": "totsugeki-mumei-kihei",
+  "private": true,
+  "description": "『突撃！無名騎兵』— 遊ぶだけなら不要。テスト用コマンドの置き場",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "balance": "node tools/balance.js",
+    "check:browser": "node tests/browser.check.js"
+  }
+}

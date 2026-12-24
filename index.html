@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>突撃！無名騎兵</title>
+<meta name="description" content="無名の騎兵部隊を率いて戦場を駆け巡る、無料ブラウザゲーム。『無名騎士の一代記』外伝。">
+<meta name="theme-color" content="#1c1712">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 3v27' stroke='%23e0b040' stroke-width='3'/%3E%3Cpath d='M8 4h20l-6 7 6 7H8z' fill='%232458a8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+
+<div id="hud" hidden>
+  <div id="score-box"><div id="score">0</div><div id="sub"><span id="time">0秒</span><span id="kills">討取 0</span></div></div>
+  <div id="men-box"><div id="men-label">自部隊 <b id="men">20</b>騎</div><div id="men-bar"><i id="men-fill"></i><u id="men-rout"></u></div></div>
+  <div id="commander" hidden><div id="cmd-text">敵指揮官 滞在中</div><div id="cmd-bar"><i id="cmd-fill"></i></div></div>
+  <div id="notice"></div>
+  <div id="pop"></div>
+  <div id="arrow" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M56 30 34 10v11H6v18h28v11z"/></svg><span>将</span></div>
+</div>
+<div id="stick" hidden><div class="gauge"></div><div class="base"></div><div class="deep"></div><div class="knob"></div><div class="tip">ここをドラッグ</div></div>
+
+<section id="title" class="screen">
+  <div class="panel">
+    <p class="lead">『無名騎士の一代記』外伝</p>
+    <h1><span>突撃！</span><span>無名騎兵</span></h1>
+    <button id="play" class="main">遊ぶ</button>
+    <ul class="how">
+      <li>画面<b>左側をドラッグ</b>：軽く＝並足、深く＝疾走</li>
+      <li><b>疾走を続けると突撃</b>！ 槍兵の正面は避けろ</li>
+    </ul>
+    <p id="best-title" class="best"></p>
+    <p class="rotate">横画面がおすすめです（縦のままでも遊べます）</p>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="panel wide">
+    <div class="col">
+      <p id="r-why" class="lead"></p>
+      <p class="small">称号</p>
+      <h2 id="r-title"></h2>
+      <p class="score"><span id="r-score"></span><small>点</small></p>
+      <p id="r-best" class="best"></p>
+    </div>
+    <div class="col">
+      <dl>
+        <div><dt>生存時間</dt><dd id="r-time"></dd></div>
+        <div><dt>討取数</dt><dd id="r-kills"></dd></div>
+        <div><dt>指揮官撃破</dt><dd id="r-cmd"></dd></div>
+      </dl>
+      <button id="again" class="main">再挑戦</button>
+      <a id="share" class="btn" target="_blank" rel="noopener">結果をXに投稿</a>
+      <a id="account" class="btn ghost" target="_blank" rel="noopener">制作アカウントを見る</a>
+    </div>
+  </div>
+</section>
+<div id="fatal" hidden></div>
+<div id="debug" hidden></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/score.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
