@@ -221,7 +221,7 @@ async function spearFan(browser) {
     const a = await state();
     assert.equal(a.fan, false);
     assert.ok(a.hp < 14 * CONFIG.types.spear.hp);
-    assert.equal(await p.evaluate(() => __game.log.some((e) => e.type === 'blocked' || e.type === 'intercept')), false);
+    assert.equal(await p.evaluate(() => __game.log.some((e) => e.type === 'intercept')), false);
   });
   await check('交戦が終わると、構え直しの後に扇が戻る', async () => {
     const t = await p.evaluate(() => { const s = __game.sim, q = s.player; q.z = 50; q.heading = 0; const sp = s.units.find((u) => u.type === 'spear'); sp.stats = { ...sp.stats, walk: 0, gallop: 0 }; return s.t; });

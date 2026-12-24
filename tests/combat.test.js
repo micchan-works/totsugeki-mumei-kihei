@@ -119,7 +119,7 @@ test('槍兵との白兵戦：正面・側面・背後のどこからでも自�
     const sp = dummy(sim, 'spear', 0, 0, heading);
     sim.player.z = 7; sim.player.frozen = true;
     const log = run(sim, null, null, CONFIG.types.player.interval + 0.1);
-    assert.ok(!log.some((e) => e.type === 'blocked' || e.type === 'intercept'));
+    assert.ok(!log.some((e) => e.type === 'intercept'));
     near(sp.maxMen * sp.stats.hp - sp.hp, sim.normalHit(sim.player));
   }
 });

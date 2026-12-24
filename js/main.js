@@ -71,7 +71,6 @@
     else if (e.type === 'commanderDown') { notice('敵指揮官を討ち取った！'); pop(`+${C.score.commander}点`, 'gold'); }
     else if (e.type === 'charged' && e.id === me) pop('突撃！', 'gold');
     else if (e.type === 'intercept' && e.id === me) pop('迎撃された！', 'bad');
-    else if (e.type === 'blocked' && e.id === me) pop('槍に阻まれた', 'bad');
     else if (e.type === 'chargeHit' && e.clash && (e.id === me || e.on === me)) pop('痛み分け');
     else if (e.type === 'chargeHit' && e.on === me) pop('突かれた！', 'bad');
     else if (e.type === 'damage' && e.from === me && e.killed > 0 && sim.units.some((u) => u.id === e.to && u.type !== 'commander')) pop(`討取 ${e.killed}`);

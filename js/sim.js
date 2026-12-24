@@ -85,7 +85,8 @@
     inContact(a, b) { return dist(a, b) <= this.contactDist(a, b); }
     /** other が u の正面（片側 halfDeg 度）にいるか */
     inFront(u, other, halfDeg) { return Math.abs(wrap(angleTo(u, other) - u.heading)) <= rad(halfDeg); }
-    /** 槍を構えているか。白兵交戦中と、交戦が終わって構え直すまでの間は扇が無い（迎撃も警告も表示も無し） */
+    /** 槍を構えているか。扇の役割は、構えている槍兵への突撃に対する迎撃専用（通常攻撃には影響しない）。
+     *  白兵交戦中と、交戦が終わって構え直すまでの間は扇が無い（迎撃も警告も表示も無し） */
     hasAura(u) {
       return u.type === 'spear' && !u.routed && !u.gone && u.men > 0 && !u.touching && u.rebraceT <= 0;
     }
@@ -437,7 +438,6 @@
         u.cd -= dt;
         if (u.cd > 0) continue;
         u.cd += u.stats.interval;
-        if (this.inAura(foe, u)) { this.emit('blocked', { id: u.id, by: foe.id }); continue; } // 槍オーラで無効
         hits.push([u, foe, this.normalHit(u)]);
       }
       for (const [u, foe, dmg] of hits) this.damage(u, foe, dmg, 'normal');

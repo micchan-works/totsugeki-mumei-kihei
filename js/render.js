@@ -450,7 +450,6 @@
         if (u) { this.sparks(u.x, u.z, 20, [1, 0.35, 0.2]); this.dust(u.x, u.z, 8); }
         if (e.id === p.id) this.shake = 1.2;
       }
-      if (e.type === 'blocked') { const u = byId(e.id), b = byId(e.by); if (u && b) this.sparks((u.x + b.x) / 2, (u.z + b.z) / 2, 3, [0.8, 0.9, 1]); }
       if (e.type === 'charged' && e.id === p.id) { this.flash = 1; for (let i = 0; i < 12; i++) this.puff(p.x + (Math.random() - 0.5) * 7, 1.5, p.z + (Math.random() - 0.5) * 7, { vy: 5, size: 0.8, r: 1, gr: 0.75, b: 0.2, a: 0.9, life: 0.6 }); }
     }
 
